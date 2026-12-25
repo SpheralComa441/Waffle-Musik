@@ -2,7 +2,7 @@
 
 **Waffle-Musik** is a small native Windows launcher (~120 KB, no dependencies, no background process) that starts **Apple Music** in a way meant to stop the screen flickering on **G-Sync / VRR** displays. It is the sibling of [Cloudy](https://github.com/SpheralComa441/Cloudy), which does the same for Claude Desktop.
 
-> **Status: not yet confirmed on real hardware.** The program is tested against a simulated NVIDIA driver (see [Tests](#tests)). Whether the flicker actually stops has to be checked on a PC with a GeForce card and Apple Music. Record the result in [Results](#results).
+> **It is a workaround, not a guaranteed fix.** It works on the maintainer's PC, but flickering has more than one cause. If it does not help on yours, see [Results](#results).
 
 ## Why not just Cloudy with another name
 
@@ -26,7 +26,7 @@ Apple Music comes from the Microsoft Store. For Store apps, [Special K](https://
 
 ## Quick start
 
-1. Put `Waffle-Musik.exe` in a folder of its own and run it.
+1. Download `Waffle-Musik.exe` from the [latest release](https://github.com/SpheralComa441/Waffle-Musik/releases/latest), put it in a folder of its own and run it. It is not code-signed, so Windows may show a warning.
 2. Accept the administrator prompt. It appears only when there is something to write to the driver: the first time, and again if a driver reinstall wipes the profile.
 3. If Apple Music was already open, let Waffle-Musik restart it: the driver reads the profile when an app starts.
 4. *(Optional)* Run `Crea-Shortcut-Desktop.bat` for a Desktop shortcut.
@@ -63,13 +63,11 @@ Apple Music's own files are not touched.
 
 ## Results
 
-| GPU | Driver | Display | Windows | Apple Music | Mode | Result |
-| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| — | — | — | — | — | — | *not tested yet* |
+Confirmed by the maintainer. To add your setup, whether it works or not, [open an issue](https://github.com/SpheralComa441/Waffle-Musik/issues) with the graphics card, the display and its refresh rate, the mode you used (`driver` or `web`) and the text of `Waffle-Musik.exe --status`.
 
 ## Building
 
-On Linux or WSL: `sudo apt install gcc-mingw-w64-x86-64`, then `./scripts/build.sh`. Every push is also built by GitHub Actions: the `Waffle-Musik` artifact of a run contains the exe and its SHA-256. Pushing a `v*` tag publishes a release.
+On Linux or WSL: `sudo apt install gcc-mingw-w64-x86-64`, then `./scripts/build.sh`. Every push is also built by GitHub Actions: the `Waffle-Musik` artifact of a run contains the exe and its SHA-256. To publish a release, raise the version in [`src/waffle.rc`](src/waffle.rc) and merge into `main`: the workflow creates the tag and the release by itself.
 
 ## Tests
 

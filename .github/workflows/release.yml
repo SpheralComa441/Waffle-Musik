@@ -1,11 +1,11 @@
 name: Build & Release Waffle-Musik
 
 # - Every push: build Waffle-Musik.exe from source and test it under Wine.
-# - Tag push (v*): the same, then publish the GitHub Release with that very exe.
+# - Push to main: if the version in src/waffle.rc has no release yet, also create its tag and
+#   publish the GitHub Release with that very exe. To release, raise the version and merge.
 on:
   push:
     branches: [ '**' ]
-    tags: [ 'v*' ]
 
 permissions:
   contents: read
@@ -14,8 +14,17 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -nE 's/.*"ProductVersion", "([0-9]+\.[0-9]+\.[0-9]+)\.[0-9]+".*/\1/p' src/waffle.rc)
+          [ -n "$version" ] || { echo "::error::No ProductVersion in src/waffle.rc"; exit 1; }
+          echo "tag=v$version" | tee -a "$GITHUB_OUTPUT"
 
       - name: Install toolchain and Wine
         run: |
@@ -51,7 +60,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -64,8 +73,26 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG is already released: nothing to publish"
+            exit 0
+          fi
+          cat > notes.md <<'EOF'
+          Launcher for **Apple Music on Windows** that works around the screen flickering on G-Sync / VRR displays.
+
+          1. Download `Waffle-Musik.exe`, put it in a folder of its own and run it.
+          2. Accept the administrator prompt. It appears only when there is something to write to the NVIDIA driver.
+          3. If Apple Music was already open, let Waffle-Musik restart it.
+
+          - **`driver` mode (default)** forces G-SYNC off in the driver for Apple Music only. Needs an NVIDIA card.
+          - **`web` mode** opens the web player in its own Edge or Chrome window. Works with any card: put `mode=web` in a `Waffle-Musik.ini` next to the exe.
+          - `Waffle-Musik.exe --status` shows what the driver has for Apple Music, `--undo` puts everything back.
+
+          The exe is not code-signed, so Windows may show a warning the first time. It is built and tested from this source by GitHub Actions, and `Waffle-Musik.exe.sha256` holds its checksum. `Crea-Shortcut-Desktop.bat` is optional: it creates a Desktop shortcut.
+
+          It is a workaround, not a guaranteed fix: flickering has more than one cause. See the README for the details.
+          EOF
           gh release create "$TAG" Waffle-Musik.exe Waffle-Musik.exe.sha256 Crea-Shortcut-Desktop.bat \
-            --title "Waffle-Musik $TAG" \
-            --notes "Apple Music flicker workaround launcher for Windows. See the README for the two modes and how to undo the changes."
+            --target "$GITHUB_SHA" --title "Waffle-Musik $TAG" --notes-file notes.md
