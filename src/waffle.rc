@@ -1,0 +1,29 @@
+#include <windows.h>
+
+1 ICON "../assets/waffle.ico"
+1 RT_MANIFEST "waffle.manifest"
+
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041004B0"
+    BEGIN
+      VALUE "CompanyName", "Waffle-Musik"
+      VALUE "FileDescription", "Apple Music flicker workaround launcher"
+      VALUE "FileVersion", "0.1.0.0"
+      VALUE "InternalName", "Waffle-Musik"
+      VALUE "OriginalFilename", "Waffle-Musik.exe"
+      VALUE "ProductName", "Waffle-Musik"
+      VALUE "ProductVersion", "0.1.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0410, 1200
+  END
+END

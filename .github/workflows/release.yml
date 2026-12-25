@@ -1,0 +1,71 @@
+name: Build & Release Waffle-Musik
+
+# - Every push: build Waffle-Musik.exe from source and test it under Wine.
+# - Tag push (v*): the same, then publish the GitHub Release with that very exe.
+on:
+  push:
+    branches: [ '**' ]
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain and Wine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 wine wine64 xvfb
+
+      - name: Build Waffle-Musik.exe from source
+        run: |
+          ./scripts/build.sh
+          sha256sum Waffle-Musik.exe | tee Waffle-Musik.exe.sha256
+
+      - name: Fetch NVIDIA's NVAPI headers (tests only)
+        run: |
+          git init -q "$RUNNER_TEMP/nvapi"
+          git -C "$RUNNER_TEMP/nvapi" fetch -q --depth 1 https://github.com/NVIDIA/nvapi 51e5aae4bc40c3ccd3fb7d4dfd94256e7bfc496e
+          git -C "$RUNNER_TEMP/nvapi" checkout -q FETCH_HEAD
+
+      - name: Test
+        run: |
+          # Ubuntu's Wine crashes at startup when this folder is missing
+          sudo install -d -m 700 -o "$(id -u)" "/run/user/$(id -u)"
+          tests/run.sh "$RUNNER_TEMP/nvapi"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Waffle-Musik
+          path: |
+            Waffle-Musik.exe
+            Waffle-Musik.exe.sha256
+            Crea-Shortcut-Desktop.bat
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Waffle-Musik
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" Waffle-Musik.exe Waffle-Musik.exe.sha256 Crea-Shortcut-Desktop.bat \
+            --title "Waffle-Musik $TAG" \
+            --notes "Apple Music flicker workaround launcher for Windows. See the README for the two modes and how to undo the changes."
